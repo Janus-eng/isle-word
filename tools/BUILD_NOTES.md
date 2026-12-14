@@ -30,6 +30,8 @@ Flutter 官方不提供 Linux ARM64 主机的 SDK（`releases_linux.json` 里只
    （见 `tools/aot-bypass.md` 的说明）。
 3. **aapt2**：AGP 下载的是 x86_64 aapt2，用 box64 包装后通过
    `android.aapt2FromMavenOverride` 指向 `aapt2-shim/aapt2`。
+   （为让公开仓库在正常电脑上可直接构建，`android/gradle.properties` 里这一行默认注释掉，
+   本机构建前要取消注释。）
 4. **strip**：NDK 的 `llvm-strip` 也是 x86_64，包装后 AOT 库从 169 MB 降到 11 MB，
    APK 从 177 MB 降到 17 MB。
 
