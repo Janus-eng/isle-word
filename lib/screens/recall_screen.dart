@@ -84,9 +84,12 @@ class _RecallScreenState extends State<RecallScreen> {
     if (queue.isEmpty) queue = [...all]; // 全部掌握后就循环复习
 
     if (widget.startWordId != null) {
-      final start = queue.indexWhere((w) => w.id == widget.startWordId);
-      if (start > 0) {
-        queue = [...queue.sublist(start), ...queue.sublist(0, start)];
+      // 词库页点进来的词可能已经掌握，不在 due/fresh/learning 队列里。
+      // 不管在不在队列，都把它放到本轮第一题，避免点 abandon 却从别的词开始。
+      final startWord = _rt.db.wordById[widget.startWordId];
+      if (startWord != null) {
+        queue.removeWhere((w) => w.id == startWord.id);
+        queue.insert(0, startWord);
       }
     }
     // 7000 词的词库一轮刷不完，每轮最多 20 题。

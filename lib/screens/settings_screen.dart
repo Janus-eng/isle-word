@@ -131,22 +131,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _kv('数据位置', '本机 SQLite'),
                       _kv('数据库大小',
                           '${((_storage['db'] ?? 0) / 1048576).toStringAsFixed(1)} MB'),
-                      _kv(
-                          '表',
-                          _storage.entries
-                              .where((e) => e.key != 'db' && !e.key.startsWith('f:'))
-                              .map((e) => '${e.key} ${e.value}')
-                              .join(' · ')),
-                      _kv(
-                          '大文件',
-                          (_storage.entries
-                                  .where((e) => e.key.startsWith('f:'))
-                                  .toList()
-                                ..sort((a, b) => b.value.compareTo(a.value)))
-                              .take(4)
-                              .map((e) =>
-                                  '${e.key.substring(2)} ${(e.value / 1048576).toStringAsFixed(1)}M')
-                              .join(' · ')),
+                      _kvWrap('表', [
+                        for (final e in _storage.entries)
+                          if (e.key != 'db' && !e.key.startsWith('f:'))
+                            '${e.key} ${e.value}',
+                      ]),
+                      _kvWrap('大文件', [
+                        for (final e in (_storage.entries
+                                .where((e) => e.key.startsWith('f:'))
+                                .toList()
+                              ..sort((a, b) => b.value.compareTo(a.value)))
+                            .take(4))
+                          '${e.key.substring(2)} ${(e.value / 1048576).toStringAsFixed(1)}M',
+                      ]),
                     ],
                   ),
                 ),
@@ -263,15 +260,72 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
+          SizedBox(
+              width: 84,
               child: Text(k,
                   style: const TextStyle(fontSize: 13.5, color: Color(0xFF4E5E60)))),
-          Text(v,
-              style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: IsleColors.ink)),
+          const SizedBox(width: 8),
+          Expanded(
+              child: Text(v,
+                  textAlign: TextAlign.right,
+                  softWrap: true,
+                  style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: IsleColors.ink))),
+        ],
+      ),
+    );
+  }
+
+  /// 一行放不下的统计（各表行数、大文件）用可换行的标签展示。
+  Widget _kvWrap(String k, List<String> items) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+              width: 84,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(k,
+                    style: const TextStyle(
+                        fontSize: 13.5, color: Color(0xFF4E5E60))),
+              )),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                if (items.isEmpty)
+                  const Text('无',
+                      style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: IsleColors.ink))
+                else
+                  for (final t in items)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0F5F4),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(t,
+                          style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: IsleColors.ink)),
+                    ),
+              ],
+            ),
+          ),
         ],
       ),
     );

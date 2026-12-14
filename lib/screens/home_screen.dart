@@ -226,7 +226,7 @@ class _HomeScreenState extends State<HomeScreen> {
               _EntryCard(
                 emoji: '🌅',
                 title: '新学',
-                subtitle: '看图、听音、读例句，先把词和画面绑在一起',
+                subtitle: '看图听音读例句，把词和画面绑定',
                 color: IsleColors.mint,
                 onTap: () => _open(const LearnScreen()),
               ),
@@ -358,7 +358,9 @@ class _EntryCard extends StatelessWidget {
                         style: const TextStyle(
                             fontSize: 12.5,
                             color: Color(0xFF4E5E60),
-                            height: 1.35)),
+                            height: 1.35),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),
