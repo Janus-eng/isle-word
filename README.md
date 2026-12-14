@@ -30,6 +30,8 @@ SQLite 约 2.2 MB，安装后用户数据约 3 MB。设置页的「本地数据�
 - 近义 / 反义：离线 WordNet 3.0 与中文 Open Wordnet，脚本在 `tools/`。
 - 判分阈值在 `assets/config/thresholds.json`，可自行调整。
 
+词库等数据不适用 MIT 许可，见 [DATA.md](DATA.md)。
+
 ## 目录
 
 ```
