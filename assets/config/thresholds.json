@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "description": "IsleWord 本地判分阈值。经 test/threshold_calibration_test.dart 校准；改动后请重跑校准测试。",
+  "sim_correct": 0.7,
+  "sim_close": 0.35,
+  "sim_wrong_floor": 0.18,
+  "correct_score": 1.0,
+  "close_score_min": 0.15,
+  "close_score_max": 0.55,
+  "wrong_score_min": -0.75,
+  "wrong_score_max": -0.15,
+  "opposite_score": -1.0,
+  "lexicon_bonus": 0.0,
+  "hash_sim_correct": 0.66,
+  "hash_sim_close": 0.3,
+  "calibrated_on": "2026-12-12, 345 phrases, 30 words, bge-small-zh int8+PCA256",
+  "calibration_note": "正样本 p50=0.51, p90=0.79; 负样本 p99=0.42. close=0.35 覆盖 74% 正确改写, 7-19% 负样本进入 close（需人工确认）; correct=0.70 时负样本误判 <1%.",
+  "modes": {
+    "strict": {
+      "sim_correct": 0.86,
+      "sim_close": 0.62,
+      "partial_match": false,
+      "close_treated_as_correct": false,
+      "hash_sim_correct": 0.8,
+      "hash_sim_close": 0.55
+    },
+    "standard": {
+      "sim_correct": 0.7,
+      "sim_close": 0.35,
+      "partial_match": true,
+      "close_treated_as_correct": false,
+      "hash_sim_correct": 0.66,
+      "hash_sim_close": 0.3
+    },
+    "lenient": {
+      "sim_correct": 0.52,
+      "sim_close": 0.18,
+      "partial_match": true,
+      "close_treated_as_correct": true,
+      "close_score_min": 0.85,
+      "close_score_max": 0.98,
+      "wrong_score_min": -0.6,
+      "wrong_score_max": -0.1,
+      "hash_sim_correct": 0.5,
+      "hash_sim_close": 0.16
+    }
+  },
+  "mode_note": "strict 只认精确同义、不给接近档；standard 是默认；lenient 把接近档直接算对并记模糊掌握"
+}

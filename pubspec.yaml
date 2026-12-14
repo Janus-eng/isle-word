@@ -1,0 +1,27 @@
+name: isle_word
+description: "孤岛单词 IsleWord —— 断网也能背，遮住也能想。完全本地离线的主动回忆背单词应用。"
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  sqflite: ^2.3.3
+  path: ^1.9.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/data/words.json
+    - assets/data/vectors.bin
+    - assets/config/thresholds.json
+    - assets/images/
+    - assets/audio/word/
