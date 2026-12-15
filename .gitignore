@@ -30,3 +30,6 @@ ios/Runner/GeneratedPluginRegistrant.*
 
 # 原始词书 zip（可重新从 kajweb/dict 下载）
 tools/vocab_raw/
+
+# Python 缓存
+__pycache__/

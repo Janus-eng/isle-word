@@ -94,8 +94,9 @@ class Word {
   /// 是否属于某个词表。
   bool inBook(ExamBook book) {
     if (book == ExamBook.all) return true;
-    if (tag.contains('四六级高频')) {
-      return book == ExamBook.cet4 || book == ExamBook.cet6;
+    if (tag.contains('四六级高频') &&
+        (book == ExamBook.cet4 || book == ExamBook.cet6)) {
+      return true;
     }
     return tag.contains(book.tag);
   }
@@ -106,7 +107,10 @@ enum ExamBook {
   all('all', '全部', ''),
   cet4('cet4', '四级', 'CET4'),
   cet6('cet6', '六级', 'CET6'),
-  kaoyan('kaoyan', '考研', '考研');
+  kaoyan('kaoyan', '考研', '考研'),
+  primary('primary', '小学', '小学'),
+  junior('junior', '初中', '初中'),
+  senior('senior', '高中', '高中');
 
   final String key;
   final String label;

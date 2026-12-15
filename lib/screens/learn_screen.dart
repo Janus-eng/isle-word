@@ -316,13 +316,15 @@ class _LearnScreenState extends State<LearnScreen> {
                               style: const TextStyle(
                                   fontSize: 12.5, color: Color(0xFF5B6B6D))),
                       const SizedBox(height: 8),
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(w.tag,
                               style: const TextStyle(
                                   fontSize: 11, color: Color(0xFF8A9A9C))),
                           if (w.hasImage) ...[
-                            const SizedBox(width: 8),
                             const Text('· 有配图',
                                 style: TextStyle(
                                     fontSize: 11, color: Color(0xFF8A9A9C))),

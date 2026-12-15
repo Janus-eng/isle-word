@@ -57,26 +57,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _bookChip(ExamBook b) {
     final selected = AppRuntime.instance.settings.vocabBook == b;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        label: Text(b.label),
-        selected: selected,
-        showCheckmark: false,
-        onSelected: (_) async {
-          await AppRuntime.instance.settings.setVocabBook(b);
-          await _refresh();
-        },
-        labelStyle: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : IsleColors.ink),
-        selectedColor: IsleColors.sea,
-        backgroundColor: Colors.white,
-        side: BorderSide(
-            color: selected ? IsleColors.sea : const Color(0xFFE3E8E6)),
-        visualDensity: VisualDensity.compact,
-      ),
+    return ChoiceChip(
+      label: Text(b.label),
+      selected: selected,
+      showCheckmark: false,
+      onSelected: (_) async {
+        await AppRuntime.instance.settings.setVocabBook(b);
+        await _refresh();
+      },
+      labelStyle: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: selected ? Colors.white : IsleColors.ink),
+      selectedColor: IsleColors.sea,
+      backgroundColor: Colors.white,
+      side: BorderSide(
+          color: selected ? IsleColors.sea : const Color(0xFFE3E8E6)),
+      visualDensity: VisualDensity.compact,
     );
   }
 
@@ -205,15 +202,22 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const SizedBox(height: 20),
-              Row(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text('词表',
                       style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFF5B6B6D))),
-                  const SizedBox(width: 10),
-                  for (final b in ExamBook.values) _bookChip(b),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final b in ExamBook.values) _bookChip(b),
+                    ],
+                  ),
                 ],
               ),
               const SizedBox(height: 20),

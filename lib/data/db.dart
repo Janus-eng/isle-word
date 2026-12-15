@@ -14,9 +14,9 @@ import 'models.dart';
 /// 避免反复查询与游标持有；写操作走事务批处理。
 class AppDatabase {
   static const dbName = 'isle_word.db';
-  static const dbVersion = 10;
+  static const dbVersion = 11;
   static const seedAsset = 'assets/data/words.json';
-  static const seedVersion = 10;
+  static const seedVersion = 11;
 
   AppDatabase._();
   static final AppDatabase instance = AppDatabase._();
@@ -364,6 +364,8 @@ class AppDatabase {
       await txn.delete('mistakes');
       await txn.delete('progress');
       await txn.rawInsert('INSERT INTO progress (word_id) SELECT id FROM words');
+      // 重置进度时也别再记住上次的新学位置，下次从第一个词重新开始。
+      await txn.delete('meta', where: "key LIKE 'learn_last_%'");
     });
   }
 

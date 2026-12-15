@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""为完整词库（7066 词）导出 int8 二进制向量表。
+"""为完整词库（当前 7820 词）导出 int8 二进制向量表。
 
 产物：assets/data/vectors.bin
   文件头: b'IWVB' + dim(u16) + count(u32)
