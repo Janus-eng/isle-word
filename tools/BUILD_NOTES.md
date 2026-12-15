@@ -7,7 +7,7 @@ Flutter 官方不提供 Linux ARM64 主机的 SDK（`releases_linux.json` 里只
 ## 产物
 
 - `build/app/outputs/flutter-apk/app-release.apk`（约 17 MB，arm64-v8a，v2 签名）
-- 已复制到 `/sdcard/Download/DSH-Go/IsleWord-0.1.0-arm64.apk`
+- 已复制到 `/sdcard/Download/DSH-Go/安装包/IsleWord-0.1.0-arm64.apk`
 
 ## 本机构建的组成
 
