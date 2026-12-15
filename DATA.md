@@ -10,6 +10,9 @@
   商用或再分发前请自行确认授权。如权利人认为使用不当，会将其移除。
 - **`assets/data/vectors.bin`**：由中文向量模型 bge-small-zh-v1.5（BAAI，经 Xenova 的 int8 ONNX
   版本）离线导出的静态向量表，模型许可遵循其原仓库，导出脚本见 `tools/export_vectors.py`。
+- **`assets/data/example_bold.json`**：中文例句里要加粗的目标词片段，由
+  `tools/build_example_bold.py` 结合 words.json、WordNet/COW 与 jieba 分词生成；
+  随 words.json 属同一数据部分。
 - **近义 / 反义关系**：由 WordNet 3.0（© 2006 Princeton University，WordNet License）与
   中文 Open Wordnet（COW）派生，派生结果同样受原数据集许可约束。
 - **`assets/audio/word/*.mp3`**：用 edge-tts（Microsoft Edge 在线语音）生成的 30 个单词发音。

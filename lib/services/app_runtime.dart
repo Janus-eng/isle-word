@@ -23,6 +23,8 @@ class AppRuntime {
 
   bool ready = false;
   List<Word> words = const [];
+  /// 中文例句里要加粗的目标词，按词条 id 索引（example_bold.json）。
+  final Map<int, List<String>> exampleBold = {};
   Map<String, dynamic>? _thresholdJson;
 
   Future<void> boot() async {
@@ -34,6 +36,7 @@ class AppRuntime {
 
     await db.database;
     words = await db.loadWords();
+    await _loadExampleBold();
 
     await settings.load();
     thresholds = await _loadThresholds(settings.gradingMode);
@@ -44,6 +47,23 @@ class AppRuntime {
     tts.init();
 
     ready = true;
+  }
+
+  Future<void> _loadExampleBold() async {
+    try {
+      final raw = await rootBundle.loadString('assets/data/example_bold.json');
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      final hints = data['hints'];
+      if (hints is! Map) return;
+      exampleBold.clear();
+      hints.forEach((key, value) {
+        final id = int.tryParse('$key');
+        if (id == null || value is! List) return;
+        exampleBold[id] = value.map((e) => '$e').toList();
+      });
+    } catch (_) {
+      // 资源缺失时不阻塞启动，中文例句退回不加粗。
+    }
   }
 
   Future<Thresholds> _loadThresholds(GradingMode mode) async {

@@ -32,15 +32,6 @@ class _RecallScreenState extends State<RecallScreen> {
   bool _hintUsed = false;
   // 中写英的提示分两级：先给中文例句（目标词加粗），再点才露首字母。
   bool _letterHintUsed = false;
-  static final RegExp _cjkRe = RegExp(r'[\u4e00-\u9fff]');
-  static const Set<String> _hintStopChars = {
-    '的', '了', '在', '是', '我', '你', '他', '她', '它', '们', '这', '那',
-    '和', '与', '也', '都', '就', '要', '会', '能', '可', '把', '被', '给',
-    '为', '以', '于', '而', '但', '或', '及', '等', '个', '时', '地', '得',
-    '着', '过', '不', '没', '无', '非', '未', '别', '还', '又', '却', '只',
-    '才', '已', '曾', '将', '正', '刚', '太', '很', '最', '更', '所', '之',
-    '其', '此', '每', '各', '些', '一', '二', '三', '十', '百', '千', '万',
-  };
 
   // 答题状态
   bool _answered = false;
@@ -217,36 +208,26 @@ class _RecallScreenState extends State<RecallScreen> {
     return '${w[0]}${List.filled(w.length - 1, '·').join()}   ${w.length} 个字母';
   }
 
-  /// 中文例句里把和释义 / 近义相关的片段加粗。
-  /// 例：abandon 的“他们不得不把车丢在雪地里。”里只有“丢”能和释义对上。
+  /// 中文例句里把目标词对应的片段加粗。
+  /// 加粗词表由 tools/build_example_bold.py 用完整近义 + 中文分词预先生成。
   TextSpan _chineseExampleSpan(Word w) {
     final text = w.exampleCn;
     if (text.isEmpty) return const TextSpan(text: '');
-    final candidates = <String>{
-      ...w.meanings,
-      ...w.synonyms,
-      for (final s in w.senses) ...s.texts,
-    }
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty && _cjkRe.hasMatch(e))
-        .toList();
+    final boldWords = _rt.exampleBold[w.id];
+    if (boldWords == null || boldWords.isEmpty) return TextSpan(text: text);
 
-    // 先把释义、近义词里所有两字以上的片段在例句中找出来，
-    // 重叠时留下更长的一段（如“不可避免的”能命中“不可避免”）。
+    // 词表里存的是例句原文片段，直接按出现位置标出来。
     final ranges = <List<int>>[];
-    for (final c in candidates) {
-      for (var len = c.length; len >= 2; len--) {
-        for (var i = 0; i + len <= c.length; i++) {
-          final piece = c.substring(i, i + len);
-          if (!_cjkRe.hasMatch(piece)) continue;
-          var at = text.indexOf(piece);
-          while (at >= 0) {
-            ranges.add([at, at + len]);
-            at = text.indexOf(piece, at + 1);
-          }
-        }
+    for (final bold in boldWords) {
+      if (bold.isEmpty) continue;
+      var at = text.indexOf(bold);
+      while (at >= 0) {
+        ranges.add([at, at + bold.length]);
+        at = text.indexOf(bold, at + 1);
       }
     }
+    if (ranges.isEmpty) return TextSpan(text: text);
+
     ranges.sort((a, b) {
       final la = a[1] - a[0], lb = b[1] - b[0];
       if (la != lb) return lb.compareTo(la);
@@ -255,23 +236,6 @@ class _RecallScreenState extends State<RecallScreen> {
     final picked = <List<int>>[];
     for (final r in ranges) {
       if (!picked.any((p) => r[0] < p[1] && p[0] < r[1])) picked.add(r);
-    }
-
-    // 两字以上都没命中时，用释义里的一个单字兜底（跳过虚词），
-    // 像 abandon 的“丢”、diminish 的“减”这类译文仍能标出来。
-    if (picked.isEmpty) {
-      final chars = <String>{};
-      for (final c in candidates) {
-        for (final ch in c.split('')) {
-          if (_cjkRe.hasMatch(ch) && !_hintStopChars.contains(ch)) {
-            chars.add(ch);
-          }
-        }
-      }
-      for (final ch in chars) {
-        final at = text.indexOf(ch);
-        if (at >= 0) picked.add([at, at + 1]);
-      }
     }
     picked.sort((a, b) => a[0].compareTo(b[0]));
 

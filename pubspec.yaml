@@ -22,6 +22,7 @@ flutter:
   assets:
     - assets/data/words.json
     - assets/data/vectors.bin
+    - assets/data/example_bold.json
     - assets/config/thresholds.json
     - assets/images/
     - assets/audio/word/
