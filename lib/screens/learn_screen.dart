@@ -19,14 +19,46 @@ class _LearnScreenState extends State<LearnScreen> {
   final _rt = AppRuntime.instance;
   int _index = 0;
   List<Word> _words = const [];
+  bool _loading = true;
   bool _showMeaning = true;
   String? _lastImageKey;
 
   @override
   void initState() {
     super.initState();
-    _words = _rt.learnQueue;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _onEnter());
+    _load();
+  }
+
+  /// 每个词表分别记一个上次看到的新学位置。
+  String get _lastKey => 'learn_last_${_rt.settings.vocabBook.key}';
+
+  Future<void> _load() async {
+    final progress = await _rt.db.allProgress();
+    final all = _rt.learnQueue;
+
+    // 先回到上次看到的那张卡；那张已经掌握时，改为找第一个没学过的词。
+    var start = -1;
+    final saved = int.tryParse(await _rt.db.metaGet(_lastKey) ?? '');
+    if (saved != null) {
+      final i = all.indexWhere((w) => w.id == saved);
+      if (i >= 0 && (progress[saved]?.stage ?? 0) < 3) start = i;
+    }
+    if (start < 0) {
+      start = all.indexWhere((w) => (progress[w.id]?.stage ?? 0) == 0);
+      if (start < 0) {
+        // 新词都学过了，就从第一个还没掌握的词继续。
+        start = all.indexWhere((w) => (progress[w.id]?.stage ?? 0) < 3);
+      }
+    }
+    if (start < 0) start = 0;
+
+    if (!mounted) return;
+    setState(() {
+      _words = all;
+      _index = start;
+      _loading = false;
+    });
+    await _onEnter();
   }
 
   @override
@@ -53,6 +85,7 @@ class _LearnScreenState extends State<LearnScreen> {
   Future<void> _onEnter() async {
     final w = _current;
     if (w == null) return;
+    await _rt.db.metaSet(_lastKey, '${w.id}');
     _lastImageKey = w.hasImage ? w.image : null;
     final p = await _rt.db.progressOf(w.id);
     if (p != null && p.stage < 1) {
@@ -78,6 +111,9 @@ class _LearnScreenState extends State<LearnScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     final w = _current;
     if (w == null) {
       return const Scaffold(body: Center(child: Text('词库是空的')));
