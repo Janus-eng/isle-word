@@ -30,6 +30,17 @@ class _RecallScreenState extends State<RecallScreen> {
   List<Word> _queue = const [];
   int _index = 0;
   bool _hintUsed = false;
+  // 中写英的提示分两级：先给中文例句（目标词加粗），再点才露首字母。
+  bool _letterHintUsed = false;
+  static final RegExp _cjkRe = RegExp(r'[\u4e00-\u9fff]');
+  static const Set<String> _hintStopChars = {
+    '的', '了', '在', '是', '我', '你', '他', '她', '它', '们', '这', '那',
+    '和', '与', '也', '都', '就', '要', '会', '能', '可', '把', '被', '给',
+    '为', '以', '于', '而', '但', '或', '及', '等', '个', '时', '地', '得',
+    '着', '过', '不', '没', '无', '非', '未', '别', '还', '又', '却', '只',
+    '才', '已', '曾', '将', '正', '刚', '太', '很', '最', '更', '所', '之',
+    '其', '此', '每', '各', '些', '一', '二', '三', '十', '百', '千', '万',
+  };
 
   // 答题状态
   bool _answered = false;
@@ -115,8 +126,16 @@ class _RecallScreenState extends State<RecallScreen> {
   }
 
   void _showHint() {
-    if (_hintUsed) return;
-    setState(() => _hintUsed = true);
+    if (!widget.reverse) {
+      if (_hintUsed) return;
+      setState(() => _hintUsed = true);
+      return;
+    }
+    if (!_hintUsed) {
+      setState(() => _hintUsed = true);
+    } else if (!_letterHintUsed) {
+      setState(() => _letterHintUsed = true);
+    }
   }
 
   Future<void> _submit() async {
@@ -196,6 +215,77 @@ class _RecallScreenState extends State<RecallScreen> {
   String _maskedWord(String w) {
     if (w.length <= 1) return w;
     return '${w[0]}${List.filled(w.length - 1, '·').join()}   ${w.length} 个字母';
+  }
+
+  /// 中文例句里把和释义 / 近义相关的片段加粗。
+  /// 例：abandon 的“他们不得不把车丢在雪地里。”里只有“丢”能和释义对上。
+  TextSpan _chineseExampleSpan(Word w) {
+    final text = w.exampleCn;
+    if (text.isEmpty) return const TextSpan(text: '');
+    final candidates = <String>{
+      ...w.meanings,
+      ...w.synonyms,
+      for (final s in w.senses) ...s.texts,
+    }
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty && _cjkRe.hasMatch(e))
+        .toList();
+
+    // 先把释义、近义词里所有两字以上的片段在例句中找出来，
+    // 重叠时留下更长的一段（如“不可避免的”能命中“不可避免”）。
+    final ranges = <List<int>>[];
+    for (final c in candidates) {
+      for (var len = c.length; len >= 2; len--) {
+        for (var i = 0; i + len <= c.length; i++) {
+          final piece = c.substring(i, i + len);
+          if (!_cjkRe.hasMatch(piece)) continue;
+          var at = text.indexOf(piece);
+          while (at >= 0) {
+            ranges.add([at, at + len]);
+            at = text.indexOf(piece, at + 1);
+          }
+        }
+      }
+    }
+    ranges.sort((a, b) {
+      final la = a[1] - a[0], lb = b[1] - b[0];
+      if (la != lb) return lb.compareTo(la);
+      return a[0].compareTo(b[0]);
+    });
+    final picked = <List<int>>[];
+    for (final r in ranges) {
+      if (!picked.any((p) => r[0] < p[1] && p[0] < r[1])) picked.add(r);
+    }
+
+    // 两字以上都没命中时，用释义里的一个单字兜底（跳过虚词），
+    // 像 abandon 的“丢”、diminish 的“减”这类译文仍能标出来。
+    if (picked.isEmpty) {
+      final chars = <String>{};
+      for (final c in candidates) {
+        for (final ch in c.split('')) {
+          if (_cjkRe.hasMatch(ch) && !_hintStopChars.contains(ch)) {
+            chars.add(ch);
+          }
+        }
+      }
+      for (final ch in chars) {
+        final at = text.indexOf(ch);
+        if (at >= 0) picked.add([at, at + 1]);
+      }
+    }
+    picked.sort((a, b) => a[0].compareTo(b[0]));
+
+    final spans = <TextSpan>[];
+    var pos = 0;
+    for (final r in picked) {
+      if (r[0] > pos) spans.add(TextSpan(text: text.substring(pos, r[0])));
+      spans.add(TextSpan(
+          text: text.substring(r[0], r[1]),
+          style: const TextStyle(fontWeight: FontWeight.w800)));
+      pos = r[1];
+    }
+    if (pos < text.length) spans.add(TextSpan(text: text.substring(pos)));
+    return TextSpan(children: spans);
   }
 
   int _editDistance(String a, String b) {    if (a.isEmpty) return b.length;
@@ -290,6 +380,7 @@ class _RecallScreenState extends State<RecallScreen> {
       _answered = false;
       _result = null;
       _hintUsed = false;
+      _letterHintUsed = false;
       _correctedByUser = false;
     });
     _enterQuestion();
@@ -416,22 +507,44 @@ class _RecallScreenState extends State<RecallScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(widget.reverse ? '首字母提示' : '例句提示',
+                  Text(widget.reverse ? '中文例句' : '例句提示',
                       style: const TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                           color: IsleColors.sea)),
                   const SizedBox(height: 4),
-                  Text(
-                      widget.reverse
-                          ? _maskedWord(w.word)
-                          : (w.example.isEmpty ? '这个词没有例句，凭记忆写。' : w.example),
-                      style: TextStyle(
-                          fontSize: 14,
-                          height: 1.45,
-                          color: w.example.isEmpty
-                              ? const Color(0xFF8A9A9C)
-                              : IsleColors.ink)),
+                  if (widget.reverse) ...[
+                    if (w.exampleCn.isEmpty)
+                      const Text('这个词没有中文例句，凭记忆写。',
+                          style: TextStyle(
+                              fontSize: 14,
+                              height: 1.45,
+                              color: Color(0xFF8A9A9C)))
+                    else
+                      Text.rich(
+                        _chineseExampleSpan(w),
+                        style: const TextStyle(
+                            fontSize: 14,
+                            height: 1.45,
+                            color: IsleColors.ink),
+                      ),
+                    if (_letterHintUsed) ...[
+                      const SizedBox(height: 6),
+                      Text('首字母：${_maskedWord(w.word)}',
+                          style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: IsleColors.sea)),
+                    ],
+                  ] else
+                    Text(
+                        w.example.isEmpty ? '这个词没有例句，凭记忆写。' : w.example,
+                        style: TextStyle(
+                            fontSize: 14,
+                            height: 1.45,
+                            color: w.example.isEmpty
+                                ? const Color(0xFF8A9A9C)
+                                : IsleColors.ink)),
                 ],
               ),
             ),
@@ -497,11 +610,18 @@ class _RecallScreenState extends State<RecallScreen> {
           children: [
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: _hintUsed ? null : _showHint,
+                onPressed:
+                    _hintUsed && (!widget.reverse || _letterHintUsed)
+                        ? null
+                        : _showHint,
                 icon: const Icon(Icons.lightbulb_outline, size: 18),
-                label: Text(_hintUsed
-                    ? '已用提示'
-                    : (widget.reverse ? '首字母' : '例句提示')),
+                label: Text(
+                  !_hintUsed
+                      ? '例句提示'
+                      : (widget.reverse && !_letterHintUsed
+                          ? '首字母'
+                          : '已用提示'),
+                ),
               ),
             ),
             const SizedBox(width: 10),
