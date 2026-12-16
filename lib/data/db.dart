@@ -14,9 +14,9 @@ import 'models.dart';
 /// 避免反复查询与游标持有；写操作走事务批处理。
 class AppDatabase {
   static const dbName = 'isle_word.db';
-  static const dbVersion = 11;
+  static const dbVersion = 12;
   static const seedAsset = 'assets/data/words.json';
-  static const seedVersion = 11;
+  static const seedVersion = 12;
 
   AppDatabase._();
   static final AppDatabase instance = AppDatabase._();
